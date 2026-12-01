@@ -2,9 +2,9 @@
 
 [简体中文](README.md) · [English](README.en.md)
 
-**Bring your coding agents into DeepSeek Harness and Whale Isle—for direct conversations and managed subagent collaboration.**
+**Bring your coding agents into DeepSeek Harness and Wisle—for direct conversations and managed subagent collaboration.**
 
-Connect Claude Code, OpenAI Codex, Google Antigravity, Cognition Devin, and other services compatible with the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). Manage accounts, models, and runtime settings in **Settings → Agent**, then use the Agent-first picker at the bottom of the conversation to choose an Agent, model, and reasoning level.
+Connect Claude Code, OpenAI Codex, Google Antigravity, Cognition Devin, and other services compatible with the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). Manage accounts, models, and runtime settings in **Settings → Agent**, then use the single-column Agent-first picker at the bottom of the conversation to switch Agents via top tabs, search models, and choose inline reasoning levels.
 
 [Releases & downloads](https://github.com/ChisaAlter/dsh-acp-agents/releases) · [Report an issue](https://github.com/ChisaAlter/dsh-acp-agents/issues) · [License](LICENSE)
 
@@ -16,29 +16,36 @@ Connect Claude Code, OpenAI Codex, Google Antigravity, Cognition Devin, and othe
 - **Follow background work.** See recent activity, active tools, pending questions or approvals, and actual completion, failure, or cancellation outcomes.
 - **Manage multiple accounts.** Create several instances of the same Agent with separate account directories, environment variables, and model settings.
 
-This repository is an independent Cordis plugin with a bundled ACP runtime. It does not include the Whale Isle or DeepSeek Harness host.
+This repository is an independent Cordis plugin with a bundled ACP runtime. It does not include the Wisle or DeepSeek Harness host.
 
 ## Screenshots
 
-### Choose an Agent, model, and reasoning level in one place
+### Switch Agents, models, and reasoning levels in a single-column picker
 
-Switch Agents on the left, search and select models in the center, and adjust advertised reasoning options on the right. The host's native Team control remains available. Narrow windows use a stacked layout.
+The composer picker uses a single-column popover layout: top horizontal Agent tabs switch between **Built-in** (**DeepSeek Harness**) and each enabled external ACP Agent; below them sit a model search box and grouped model list where hovering, activating, or focusing a model row reveals inline reasoning effort pills for one-step selection. A conditional ACP session options strip appears at the bottom only when the highlighted model advertises editable non-permission options (controls stay disabled with a notice until that model is selected in an active conversation), above a unified footer with **Manage Agents & Accounts…** and host controls that open embedded detail views (such as **Agent Teams**) right inside the popover with a Back button.
 
-![Agent-first picker in Whale Isle with Agent tabs, model search, reasoning options, and the native Team control](docs/screenshots/agent-picker.png)
+![Agent-first picker in Wisle (0.5.0 screenshot) with top horizontal Agent tabs, model search, inline effort pills, bottom session options strip, and native Team control](https://raw.githubusercontent.com/ChisaAlter/dsh-acp-agents/main/docs/screenshots/agent-picker.png)
 
 ### Disable an Agent without signing out
 
-Manage instances and accounts in **Settings → Agent**. In this screenshot, QA Agent is disabled but remains signed in. Refreshing or reenabling it does not sign the account out.
+Manage instances, accounts, and subagent delegation permissions in **Settings → Agent**. In this screenshot, QA Agent is disabled but remains signed in, alongside its per-instance **Allow as subagent** toggle. Refreshing or reenabling it does not sign the account out.
 
-![Agent settings showing QA Agent disabled while both the instance list and account details remain signed in](docs/screenshots/agent-account.png)
+![Agent settings (0.5.0 screenshot) showing QA Agent disabled while both the instance list and account details remain signed in, along with the Allow as subagent toggle](https://raw.githubusercontent.com/ChisaAlter/dsh-acp-agents/main/docs/screenshots/agent-account.png)
 
-These screenshots show version 0.4.8 running in Whale Isle with synthetic test Agents. The interface language is Simplified Chinese.
+These screenshots show version 0.5.0 running in Wisle with synthetic test Agents. The interface language is Simplified Chinese.
 
-## What's new in 0.4.9
+## What's new in 0.5.0
 
-- Browsing another Agent or model previews its own reasoning levels and session options without borrowing the current Agent's values. Browsing does not change the conversation route; select the model before editing options such as Multitask.
-- Selecting a model keeps the menu open so reasoning and session options can be adjusted immediately.
-- Reserved space for effort labels and save status keeps the composer controls steady. List navigation scrolls only the model list instead of moving the background.
+- **Single-column inline picker redesign:** Top horizontal Agent tabs filter between **Built-in** (**DeepSeek Harness**) and enabled external Agents. Hovering, activating, or focusing a model row reveals inline reasoning effort pills for one-step selection and automatic menu closing, returning focus to the trigger button (showing a Retry toast on failure, while `Enter` and `Ctrl+1..9` preserve non-default reasoning efforts).
+- **Conditional session options & embedded host panes:** Highlighting a model shows its conditional ACP session options strip at the bottom only when editable non-permission options exist (locked until that model is active). Footer controls open embedded host detail views (such as **Agent Teams**) inside the popover with a Back button, while reserved control widths and dynamic narrow-viewport sizing prevent layout shifts.
+- **Security & compliance hardening:** External delegation requires explicit per-instance opt-in (**Allow as subagent**, off by default), and all model-initiated `acp_delegate` calls plus `send_message` turns targeting finished children/teammates pass the main-process loopback desktop confirmation gate (fail-closed). `runtime_mode=approval-required` is enforced regardless of host policy, `cwd` and Antigravity file boundaries reject NUL bytes, Windows drive-relative paths, and disallowed UNC/device paths pre-filesystem, child terminal environments scrub host secret variables, and the local HTTP MCP bridge enforces 413 payload limits and loopback `Host` checks.
+- **Modular architecture, runtime cleanup & CI:** Split client code under `client-src/`, decomposed runtime and backend modules to eliminate circular dependencies, removed upstream temporary identifiers from the bundled runtime, added esbuild metafile-verified `THIRD_PARTY_NOTICES.md` checks, fixed ACP v2 background-wakeup deadlocks, runtime reconfiguration races, and stale form drafts on account/preset actions, and added cross-platform GitHub Actions CI (Ubuntu/Windows × Node 22/24).
+
+### 0.4.9
+
+- Previewed each browsed Agent/model's own reasoning levels and session options without switching the active route, and kept the picker open after selecting a model for immediate tuning.
+- Reserved effort-label and loading-indicator widths to prevent composer control shifts, scrolling only the model list during keyboard navigation.
+- Aligned boolean labels with checkboxes and retained a stable desktop frame with a stacked narrow-window layout.
 
 ### 0.4.8
 
@@ -56,7 +63,7 @@ Download a `.tgz` plugin package from [GitHub Releases](https://github.com/Chisa
 dsh plugin --profile web add "./dsh-acp-agents-<version>.tgz"
 ```
 
-Replace `<version>` with the version of the downloaded file, and use the profile you actually run instead of `web` if needed. For a Whale Isle-managed profile, use the CLI bundled with Whale Isle. Exit the host normally before upgrading, then restart it after installation. Packages are distributed through GitHub, not the npm registry.
+Replace `<version>` with the version of the downloaded file, and use the profile you actually run instead of `web` if needed. For a Wisle-managed profile, use the CLI bundled with Wisle. Exit the host normally before upgrading, then restart it after installation. Packages are distributed through GitHub, not the npm registry.
 
 **To package the current source**, you can use the bundled runtime without rebuilding it first:
 
@@ -64,17 +71,17 @@ Replace `<version>` with the version of the downloaded file, and use the profile
 git clone https://github.com/ChisaAlter/dsh-acp-agents.git
 cd dsh-acp-agents
 npm pack
-dsh plugin --profile web add ./dsh-acp-agents-0.4.9.tgz
+dsh plugin --profile web add ./dsh-acp-agents-0.5.0.tgz
 ```
 
-The current source package version is **0.4.9**. Assets on the releases page correspond to their own tags.
+The current source package version is **0.5.0**. Assets on the releases page correspond to their own tags.
 
 ### 2. Configure an account
 
 1. Open **Settings → Agent** and add or select an instance.
 2. Sign in, or enter the API credentials, command, and environment variables that Agent requires.
 3. Test the connection, synchronize models, and enable the instance.
-4. Return to the conversation and choose an Agent, model, and available reasoning level in the picker.
+4. Return to the conversation and choose an Agent, model, and available reasoning level in the single-column picker.
 
 The Agent switch controls availability for model selection and task execution. Disabling or reenabling an Agent does not sign it out; confirmed sign-in survives refreshes and restarts. Use **Sign out** to sign out of an account.
 
@@ -100,7 +107,7 @@ The plugin registers tools for host models and exposes them to external Agents t
 
 ### Discover Agents and start a task
 
-Call `acp_agents()` to obtain actual instance and model IDs, then call `acp_delegate`. For example, after discovering an instance named `codex`:
+An external Agent instance must be enabled in **Settings → Agent** with **Allow as subagent** turned on (`allowAsSubagent`, off by default) before it appears in `acp_agents()` and accepts delegation. Call `acp_agents()` to obtain actual instance and model IDs, then call `acp_delegate`. For example, after discovering an instance named `codex`:
 
 ```json
 {
@@ -132,9 +139,10 @@ Both `acp_result.wait_ms` and delegation with `mode: "wait"` support event-drive
 
 ### Optional parameters
 
+- `cwd`: optional absolute target working directory (**required** when delegating from a `whale-girl` session to prevent landing in `data/whale/`). Must point to an existing regular directory; symlinks/junctions, Windows UNC/device paths, `$DSH_HOME` (default `~/.dsh`), `data/whale`, system/application credential directories (such as `%APPDATA%`, `%LOCALAPPDATA%`, `~/.config`, `~/.ssh`, `~/.aws`), user home directories, and filesystem roots are rejected.
 - `model`, `reasoning_effort`: use actual IDs from discovery. If the model is omitted, the first visible configured model is used.
 - `options: [{ "id": "…", "value": "…" }]`: supply advertised non-permission options, with string or boolean values.
-- `isolation: "worktree"`: create an independent worktree from committed `HEAD` under `.agent-worktrees/` and return its retained path. This does not copy uncommitted changes, move files, or clean the parent workspace. The directory is added to the repository's `.git/info/exclude`.
+- `isolation: "worktree"`: create an independent worktree from committed `HEAD` under `.agent-worktrees/` and return its retained path. This does not copy uncommitted changes, move files, or clean the parent workspace. The directory is added to the repository's `.git/info/exclude`. If pre-admission preparation fails, the unused orphan worktree is automatically cleaned up.
 - `interaction_mode: "plan"`: restrict work to read-only investigation and planning.
 - `runtime_mode`: `inherit`, `read-only`, or `approval-required`. Permissions can only be inherited or tightened relative to the host.
 - `mode: "wait"`, `timeout_ms`: bounded waiting; asynchronous by default. The default wait is 15000 ms, with a maximum of 20000 ms.
@@ -173,6 +181,8 @@ Configuring an Agent grants no extra permissions. Tool receipt projection and AC
 
 The Agent's own no-prompt mode, such as Antigravity `yolo`, is enabled only when the host uses both `danger-full-access` and approval `never`. Under `workspace-write`, sandbox checks still apply. Authentication, network, and model errors retain their actual cause; the plugin does not retry with weaker permissions.
 
+Model-initiated external delegation (`acp_delegate`, as well as `send_message` when restarting a finished external child for a new execution turn) passes a main-process desktop confirmation gate over the loopback control channel (`DSH_DESKTOP_INSTALL_URL` and in-process secret `DSH_DESKTOP_INSTALL_TOKEN`). If the channel is absent, unreachable, or declined, the call fails closed and does not start the external Agent.
+
 ### Local storage
 
 Data is stored under `$DSH_HOME`, or `~/.dsh` when it is unset:
@@ -183,6 +193,7 @@ Data is stored under `$DSH_HOME`, or `~/.dsh` when it is unset:
 | `acp-agent-sessions.json` | Mappings between host sessions and external ACP sessions. |
 | `acp-tasks.json` | Durable task receipts, including prompts, output, and retry identity. |
 | `acp-profiles/` | Default account directories; explicit `profileDir` takes precedence. |
+| `acp-runtime/` (or legacy `t3/`) | Managed downloaded Agent runtime binaries (`tools/`) and authentication status cache (`provider-status-cache/`). |
 | `acp-error.log` | Redacted diagnostic log, rotated to `.1` at 1 MiB. |
 
 Protect these files like conversation logs. Credentials are stored in local configuration; catalog responses mask secret-shaped values and retain unchanged values on save. On platforms supporting POSIX permissions, files are restricted to `0600` and plugin-owned account/cache directories to `0700`. Existing user-specified `profileDir` directories are not changed. Windows access control follows local directory permissions.
@@ -198,8 +209,8 @@ Stop the host and back up the current file before repairing a preserved file and
 ## Compatibility and requirements
 
 - Node.js `^22.19.0 || >=24.0.0`.
-- A DeepSeek Harness / Whale Isle host providing Cordis 4, LLM adapter registration, connection, and Web services.
-- Delegation additionally requires the host's `subagents`, `tools`, and managed local child-session interfaces. Conversation Agent switching remains available without them.
+- A DeepSeek Harness / Wisle host providing Cordis 4, LLM adapter registration, connection, and Web services.
+- Delegation additionally requires the host's `subagents`, `tools` (including `@deepseek-ai/dsh-tools`), managed local child-session interfaces, and the main-process desktop confirmation channel (`DSH_DESKTOP_INSTALL_URL` + in-process secret `DSH_DESKTOP_INSTALL_TOKEN`). On headless CLI/Web hosts without a desktop confirmation channel, `acp_delegate` fails closed while single-conversation Agent switching remains available.
 - Agent Teams requires a host Team service. Windows terminal sign-in requires correct ConPTY disposal in the host; installing this plugin does not update the host PTY module.
 
 **Standard DSH 0.2.2-rc.2:** the native settings entry and capability-driven reasoning options have been verified. Switching models with conversation history requires the paired [server context-ownership correction](tools/host-compat/README.md). The plugin package does not modify host modules automatically.
@@ -210,6 +221,18 @@ Managed delegation supports the nested request shape from host subagent 0.2.1 an
 
 ## Development and verification
 
+### Rebuild the client UI
+
+Modular client sources live under `client-src/` and compile to `client/client.js` (published packages ship only runtime files and the built `client/client.js`, excluding `client-src/`, `tests/`, and upstream build sources). After editing client code, run:
+
+```sh
+npm ci --prefix tools/runtime-build
+npm run build:client
+npm run check:client
+```
+
+`check:client` verifies in memory that `client/client.js` matches `client-src/` without writing to disk.
+
 ### Rebuild the bundled runtime
 
 Rebuild only when runtime source changes:
@@ -217,9 +240,10 @@ Rebuild only when runtime source changes:
 ```sh
 npm ci --prefix tools/runtime-build
 npm run build:runtime
+npm run check:runtime
 ```
 
-The runtime source snapshot and selected upstream overrides are recorded in `tools/runtime-build/upstream/SOURCE.json`. Builds do not depend on another project checkout or a T3 Code installation. The plugin owns account management, session routing, host collaboration, and UI. Adapted third-party code is isolated in the runtime directory; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for sources and licenses.
+`check:runtime` verifies in memory that `lib/vendor/agent-runtime.cjs` and `lib/vendor/mcp-bridge.cjs` match `tools/runtime-build/` byte-for-byte, and checks that `THIRD_PARTY_NOTICES.md` covers every statically bundled third-party package and its license. The runtime source snapshot, cherry-picked overlays, and local patches are recorded in `tools/runtime-build/upstream/SOURCE.json`. Builds do not depend on another project checkout or a T3 Code installation. The plugin owns account management, session routing, host collaboration, and UI. Adapted third-party code is isolated in the runtime directory; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for sources and licenses.
 
 ### Verify the affected paths
 
