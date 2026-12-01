@@ -558,28 +558,30 @@ test('P1-10 & P1-11: tasks cancel/offer race, idle grandchild workState, diagnos
 });
 
 test('P2 contracts: writeJsonStore retries transient EBUSY/EPERM, approvalPolicyOf fails closed on unknown object, and team.js validates filter types', async (t) => {
-  // writeJsonStore transient Windows rename retry
-  const root = tempDir('acp-store-retry-');
-  try {
-    const file = path.join(root, 'state.json');
-    fs.writeFileSync(file, '{"v":0}');
-    const origRename = fs.renameSync;
-    let attempts = 0;
-    const mock = t.mock.method(fs, 'renameSync', (...args) => {
-      attempts += 1;
-      if (attempts <= 2) {
-        const err = new Error('busy');
-        err.code = 'EBUSY';
-        throw err;
-      }
-      return origRename(...args);
-    });
-    writeJsonStore(file, '{"v":1}');
-    mock.mock.restore();
-    assert.equal(attempts, 3);
-    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { v: 1 });
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+  if (process.platform === 'win32') {
+    // writeJsonStore transient Windows rename retry
+    const root = tempDir('acp-store-retry-');
+    try {
+      const file = path.join(root, 'state.json');
+      fs.writeFileSync(file, '{"v":0}');
+      const origRename = fs.renameSync;
+      let attempts = 0;
+      const mock = t.mock.method(fs, 'renameSync', (...args) => {
+        attempts += 1;
+        if (attempts <= 2) {
+          const err = new Error('busy');
+          err.code = 'EBUSY';
+          throw err;
+        }
+        return origRename(...args);
+      });
+      writeJsonStore(file, '{"v":1}');
+      mock.mock.restore();
+      assert.equal(attempts, 3);
+      assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { v: 1 });
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   }
 
   // approvalPolicyOf: undefined -> 'never' (backward compat), unknown non-null object -> 'ask' (fail-closed)

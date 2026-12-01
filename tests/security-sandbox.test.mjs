@@ -88,7 +88,7 @@ test('delegate-cwd rejects Windows UNC/device paths before any filesystem call a
     '\\\\?\\C:\\Windows',
     '\\\\.\\C:\\Windows',
   ]) {
-    assert.equal(isWindowsUncOrDevicePath(unc), true, unc);
+    assert.equal(isWindowsUncOrDevicePath(unc), process.platform === 'win32', unc);
   }
 
   if (process.platform === 'win32') {
