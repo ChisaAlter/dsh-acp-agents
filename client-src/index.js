@@ -17,13 +17,13 @@ export const name = NS;
 export const inject = ['slots', 'locale', 'connection'];
 
 export function apply(ctx) {
-  injectCss();
+  ctx.effect(() => injectCss(), 'dsh-acp-agents: styles');
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-acp-agents: dictionaries');
   const t = ctx.locale.bind(NS);
   const connection = ctx.connection ?? ctx.get?.('connection');
 
   const rpc = async (endpoint, input = {}) =>
-    rpcValue(await connection.rpc.call('/dsh-acp-agents', endpoint, input));
+    rpcValue(await connection.rpc.call('/dsh-acp-agents', endpoint, input), t('error.rpc'));
 
   let settingsActions;
   const bindSettingsActions = (actions) => {
@@ -147,12 +147,18 @@ export function apply(ctx) {
   // redeclare the native picker's child slots: they retain their owner.
   ctx.inject(['slots', 'modelDirectories', 'sessions'], (scope) => {
     const optionSlot = 'conversation.input.model.options';
+    const paneSlot = 'conversation.input.model.pane';
     function PickerWithTeam(props) {
       useSyncExternalStore(
         (fn) => scope.slots.subscribe(optionSlot, fn),
         () => scope.slots.getVersion(optionSlot),
       );
+      useSyncExternalStore(
+        (fn) => scope.slots.subscribe(paneSlot, fn),
+        () => scope.slots.getVersion(paneSlot),
+      );
       const entries = scope.slots.entriesOfSlot(optionSlot);
+      const paneEntries = scope.slots.entriesOfSlot(paneSlot) || [];
       return h(AgentModelSelect, {
         ...props,
         renderHostOptions: (owner) =>
@@ -164,6 +170,18 @@ export function apply(ctx) {
                 ...entry.inject?.(props.sessionId),
                 ...owner,
                 key: entry.options.id,
+                t: ctx.locale.bind(entry.locale),
+              }),
+            ),
+        renderHostPane: (paneKey, owner) =>
+          paneEntries
+            .filter((entry) => entry.options.key === paneKey)
+            .map((entry) =>
+              h(entry.component, {
+                ...props,
+                ...entry.inject?.(props.sessionId),
+                ...owner,
+                key: entry.options.key || paneKey,
                 t: ctx.locale.bind(entry.locale),
               }),
             ),
@@ -185,7 +203,7 @@ export function apply(ctx) {
               load: () => {
                 if (available) {
                   directory.load().catch((error) => {
-                    console.warn('[dsh-acp/client/client.js] background operation failed', error);
+                    console.warn('[dsh-acp-agents] background operation failed', error);
                   });
                 }
               },

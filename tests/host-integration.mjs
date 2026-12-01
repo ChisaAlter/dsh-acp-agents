@@ -30,6 +30,7 @@ const { default: Questions } = await import(pathToFileURL(path.join(process.env.
 const { default: SandboxPolicy, setSandboxMode } = await import(pathToFileURL(path.join(process.env.DSH_HARNESS_ROOT, 'packages/sandbox/sandbox-policy/lib/index.js')).href);
 const { default: LocalSubprocess } = await import(pathToFileURL(path.join(process.env.DSH_HARNESS_ROOT, 'packages/subprocess/subprocess-local/lib/index.js')).href);
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'acp-host-'));
+const previousHome = process.env.DSH_HOME;
 process.env.DSH_HOME = root;
 const ctx = new Context();
 const routes = [];
@@ -43,7 +44,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const fixture = fileURLToPath(new URL('./agent-fixture.cjs', import.meta.url));
 const storeFile = path.join(root, 'acp-agents.json');
 saveAgentsConfig([...['alpha', 'beta'].map((id) => ({
-  id, name: id, enabled: true, command: process.execPath, args: [fixture],
+  id, name: id, enabled: true, allowAsSubagent: true, command: process.execPath, args: [fixture],
   models: [{ id: 'default', name: 'Fixture default' }, ...(id === 'beta' ? [{ id: 'stale-model' }, { id: 'live-model' }] : [])],
   env: { ACP_TEST_LOG: path.join(root, `${id}.jsonl`), ...(id === 'beta' ? { ACP_TEST_NO_IMAGES: '1', ACP_TEST_MODEL_CATALOG: '1', ACP_TEST_STARTUP_CONTROL: path.join(root, 'fail-startup') } : {}) },
 })), { id: 'unknown-v2', name: 'Unknown v2', enabled: true, command: process.execPath, args: [fixture], models: [{ id: 'default' }], env: { ACP_TEST_V2: '1', ACP_TEST_LOG: path.join(root, 'unknown-v2.jsonl') } },
@@ -86,7 +87,9 @@ try {
   await ctx.plugin(SessionQuery.default);
   await ctx.plugin(AgentLoop, { agents: [] });
   await ctx.plugin(Subagents);
-  ctx.provide('connection', { requestRejection: () => undefined });
+  ctx.provide('connection', {
+    admit: () => ({ peer: { id: 'owner-peer', principal: { kind: 'owner' }, signal: new AbortController().signal } }),
+  });
   const imageBytes = Buffer.from('fixture-image-bytes');
   ctx.provide('attachments', { readImage: async ref => ({ ref, data: imageBytes }) });
   ctx.provide('webServer', {
@@ -438,5 +441,7 @@ try {
   await ctx.fiber.dispose();
   await runtimeBundle().disposeAgentRuntime();
   await new Promise((resolve) => server.close(resolve));
-  console.log(`Integration artifacts: ${root}`);
+  if (previousHome === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = previousHome;
+  if (process.env.KEEP_ARTIFACTS === '1') console.log(`Integration artifacts: ${root}`);
+  else fs.rmSync(root, { recursive: true, force: true });
 }

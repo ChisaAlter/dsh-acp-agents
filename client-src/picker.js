@@ -26,35 +26,25 @@ import {
   buildTriggerLabels,
   handlePickerKeyDown,
 } from './picker-data.js';
-import { renderPickerPopoverMenu } from './picker-aside.js';
+import { buildModelSelection, renderPickerPopoverMenu } from './picker-aside.js';
 
-function usePickerEffects({
-  available,
-  open,
-  mounted,
-  directory,
-  sessionId,
-  previewCategory,
-  previewModel,
-  previewKey,
-  editableOptionsCount,
-  activeModelIndex,
-  effectiveActiveTab,
-  query,
-  rpc,
-  loadRef,
-  refreshAcpCatalog,
-  rootRef,
-  menuRef,
-  triggerRef,
-  groupsRef,
-  itemRefs,
-  toastSeq,
-  setToast,
-  setOpen,
-  setOptionState,
-  setMenuPos,
-}) {
+function usePickerEffects({ refs, state, actions, host }) {
+  const { rootRef, menuRef, triggerRef, groupsRef, itemRefs, prevSessionIdRef, toastSeq } = refs;
+  const { open, mounted, preview, effectiveActiveTab, detailPane, query } = state;
+  const { previewCategory, previewModel, previewKey, editableOptions, activeModelIndex } = preview;
+  const { setToast, setFailedAction, setOpen, setOptionState, setMenuPos } = actions;
+  const { available, directory, sessionId, rpc, loadRef, refreshAcpCatalog } = host;
+  const editableOptionsCount = editableOptions.length;
+
+  useEffect(() => {
+    if (prevSessionIdRef.current !== sessionId) {
+      prevSessionIdRef.current = sessionId;
+      setOpen(false);
+      setFailedAction(null);
+      setToast(null);
+    }
+  }, [sessionId]);
+
   useEffect(() => {
     if (available) {
       loadRef.current();
@@ -67,12 +57,12 @@ function usePickerEffects({
     if (open && sessionId && previewCategory?.acpAgentId && editableOptionsCount > 0) {
       rpc('session/options', { sessionId, agentId: previewCategory.acpAgentId, model: previewModel.id })
         .then((result) => {
-          if (active) setOptionState({ key: previewKey, selections: result.selections || [] });
+          if (active) setOptionState({ key: previewKey, selections: result?.selections || [] });
         })
         .catch((error) => {
           if (active) {
             toastSeq.current += 1;
-            setToast({ seq: toastSeq.current, text: error.message });
+            setToast({ seq: toastSeq.current, text: error?.message || String(error) });
           }
         });
     }
@@ -92,6 +82,12 @@ function usePickerEffects({
     document.addEventListener('mousedown', closeOutside);
     return () => document.removeEventListener('mousedown', closeOutside);
   }, [open]);
+
+  useLayoutEffect(() => {
+    if (menuRef.current && 'inert' in menuRef.current) {
+      menuRef.current.inert = !open;
+    }
+  }, [mounted, open]);
 
   useLayoutEffect(() => {
     if (!open || activeModelIndex < 0) return;
@@ -125,6 +121,11 @@ function usePickerEffects({
       window.removeEventListener('resize', place);
     };
   }, [available, mounted, open]);
+
+  useLayoutEffect(() => {
+    if (!available || !mounted || !open) return;
+    setMenuPos((current) => computeMenuPos(triggerRef.current, menuRef.current, current));
+  }, [available, mounted, open, effectiveActiveTab, detailPane]);
 }
 
 function buildLoadToastText(state, t) {
@@ -139,7 +140,7 @@ function buildLoadToastText(state, t) {
   ].join('\n');
 }
 
-function computeEffortChoices(previewReasoning, t) {
+export function computeEffortChoices(previewReasoning, t) {
   if (previewReasoning === undefined) return [];
   return [
     ...(previewReasoning.defaultEffort === undefined
@@ -230,12 +231,13 @@ function buildToastActions(toast, failedAction, reload, retryFailed) {
 
 function derivePickerPreview({ state, allChoices, filteredCategories, highlightedIndex, sessionId, optionState }) {
   const visibleModels = filteredCategories.flatMap((cat) =>
-    (cat.models || []).map((model) => ({
-      category: cat,
-      provider: cat.id,
-      model: model.id,
-      reasoningEffort: model.reasoning?.defaultEffort,
-    })),
+    (cat.models || []).map((model) => {
+      const selected = state?.current?.provider === cat.id && state?.current?.model === model.id;
+      return {
+        ...buildModelSelection(cat.id, model, selected, state?.current),
+        category: cat,
+      };
+    }),
   );
   const currentVisibleIndex = visibleModels.findIndex(
     (m) => m.provider === state?.current?.provider && m.model === state?.current?.model,
@@ -270,43 +272,32 @@ function derivePickerPreview({ state, allChoices, filteredCategories, highlighte
   };
 }
 
-function createPickerActions({
-  state,
-  busy,
-  rpc,
-  load,
-  select,
-  sessionId,
-  savingOption,
-  previewChoice,
-  previewCategory,
-  previewModel,
-  previewIsCurrent,
-  previewEffort,
-  previewKey,
-  optionsReady,
-  currentProviderId,
-  filterTabs,
-  lastActionRef,
-  toastSeq,
-  triggerRef,
-  searchRef,
-  rootRef,
-  menuRef,
-  setOpen,
-  setQuery,
-  setHighlightedIndex,
-  setSelectionFocus,
-  setActiveTab,
-  setAcpCatalog,
-  setEnablingAgentId,
-  setToast,
-  setFailedAction,
-  setOptionState,
-  setSavingOption,
-  refreshAcpCatalog,
-  t,
-}) {
+function createPickerActions({ refs, state, actions, host }) {
+  const { lastActionRef, mountedRef, toastSeq, triggerRef, searchRef, rootRef, menuRef } = refs;
+  const {
+    directoryState,
+    busy,
+    savingOption,
+    preview,
+    currentProviderId,
+    filterTabs,
+    detailPane,
+  } = state;
+  const { previewChoice, previewCategory, previewModel, previewIsCurrent, previewKey, optionsReady } = preview;
+  const {
+    setDetailPane,
+    setOpen,
+    setQuery,
+    setHighlightedIndex,
+    setSelectionFocus,
+    setActiveTab,
+    setToast,
+    setFailedAction,
+    setOptionState,
+    setSavingOption,
+  } = actions;
+  const { rpc, load, select, sessionId, refreshAcpCatalog, t } = host;
+
   const reload = () => {
     lastActionRef.current = 'load';
     setToast((current) => (current?.catalog === true ? null : current));
@@ -315,7 +306,12 @@ function createPickerActions({
   };
   const close = (restoreFocus = false) => {
     setOpen(false);
-    if (restoreFocus) queueMicrotask(() => triggerRef.current?.focus());
+    setDetailPane(null);
+    if (restoreFocus) {
+      const focusTrigger = () => triggerRef.current?.focus();
+      if (typeof queueMicrotask === 'function') queueMicrotask(focusTrigger);
+      else setTimeout(focusTrigger, 0);
+    }
   };
   const closeAfterSelection = () => {
     setSelectionFocus(true);
@@ -326,12 +322,14 @@ function createPickerActions({
     triggerRef.current?.focus();
     setQuery('');
     setHighlightedIndex(null);
+    setDetailPane(null);
     setActiveTab(filterTabs.some((tab) => tab.id === currentProviderId) ? currentProviderId : filterTabs[0]?.id ?? 'builtin');
     setOpen(true);
     reload();
     queueMicrotask(() => searchRef.current?.focus());
   };
   const announceFailure = (error) => {
+    if (!mountedRef.current) return;
     toastSeq.current += 1;
     const text =
       error?.code === 'session/writer-held'
@@ -339,62 +337,55 @@ function createPickerActions({
         : t('error.action', { message: `${error?.code || 'error'}: ${error?.message || String(error)}` });
     setToast({ seq: toastSeq.current, text });
   };
-  const enableAcpAgent = async (category) => {
-    if (!category?.acpAgentId || typeof rpc !== 'function') return false;
-    setEnablingAgentId(category.acpAgentId);
-    try {
-      const res = await rpc('agent/toggle', { id: category.acpAgentId, enabled: true });
-      if (Array.isArray(res?.agents)) setAcpCatalog(res.agents);
-      else refreshAcpCatalog();
-      await load();
-      return true;
-    } catch (err) {
-      announceFailure(err);
-      return false;
-    } finally {
-      setEnablingAgentId(null);
-    }
-  };
-  const submitSelection = (selection, keepOpen = false, category = null) => {
+  const submitSelection = (selection, category = null) => {
     if (busy) return;
     lastActionRef.current = 'select';
     setFailedAction(null);
-    if (!keepOpen) {
-      setSelectionFocus(true);
-      triggerRef.current?.focus();
-      closeAfterSelection();
-    }
+    closeAfterSelection();
     void select(selection).then(
       (result) => {
-        if (!result || result.ok) return;
+        if (!mountedRef.current || !result || result.ok) return;
         setFailedAction({ selection, category });
         announceFailure(result.error);
       },
       (err) => {
+        if (!mountedRef.current) return;
         setFailedAction({ selection, category });
         announceFailure(err);
       },
     );
   };
-  const chooseModel = async (selection, category, keepOpen = true) => {
+  const chooseModel = async (selection, category) => {
     const nextSel = category?.isExternal ? { provider: selection.provider, model: selection.model } : selection;
-    if (category?.isExternal && !category.enabled && !(await enableAcpAgent(category))) {
-      setFailedAction({ selection: nextSel, category });
+    const sameModel = directoryState?.current?.provider === nextSel.provider && directoryState?.current?.model === nextSel.model;
+    const sameEffort =
+      nextSel.reasoningEffort === undefined || directoryState?.current?.reasoningEffort === nextSel.reasoningEffort;
+    if (sameModel && sameEffort) {
+      closeAfterSelection();
       return;
     }
-    if (state?.current?.provider === nextSel.provider && state?.current?.model === nextSel.model) {
-      if (!keepOpen) closeAfterSelection();
-      return;
-    }
-    submitSelection(nextSel, keepOpen, category);
+    submitSelection(nextSel, category);
   };
-  const chooseEffort = (effort) => {
-    if (!previewChoice || (previewIsCurrent && previewEffort === effort)) return;
-    submitSelection(
-      { provider: previewCategory.id, model: previewModel.id, ...(effort === undefined ? {} : { reasoningEffort: effort }) },
-      true,
-      previewCategory,
-    );
+  const chooseModelWithEffort = (category, model, effort) => {
+    if (!category || !model) return;
+    const nextSel = {
+      provider: category.id,
+      model: model.id,
+      ...(effort === undefined ? {} : { reasoningEffort: effort }),
+    };
+    const modelDefault = model.reasoning?.defaultEffort;
+    const currentEffective = directoryState?.current?.reasoningEffort ?? modelDefault;
+    const sameModel = directoryState?.current?.provider === category.id && directoryState?.current?.model === model.id;
+    const sameEffort = currentEffective === effort;
+    if (sameModel && sameEffort) {
+      closeAfterSelection();
+      return;
+    }
+    submitSelection(nextSel, category);
+  };
+  const retrySelection = (selection, category) => {
+    if (!selection) return;
+    submitSelection(selection, category);
   };
   const chooseOption = async (option, value) => {
     if (busy || !sessionId || savingOption || !previewIsCurrent || !optionsReady) return;
@@ -406,29 +397,31 @@ function createPickerActions({
         model: previewModel.id,
         option: { id: option.id, value },
       });
-      setOptionState((current) => (current?.key === previewKey ? { key: previewKey, selections: result.selections || [] } : current));
+      if (mountedRef.current) {
+        setOptionState((current) =>
+          current?.key === previewKey ? { key: previewKey, selections: result?.selections || [] } : current,
+        );
+      }
     } catch (error) {
       announceFailure(error);
     } finally {
-      setSavingOption(null);
+      if (mountedRef.current) setSavingOption(null);
     }
   };
   const onRootBlur = (event) => {
-    if (!event.relatedTarget && menuRef.current?.contains(event.target)) return;
+    if (!event.relatedTarget && (savingOption !== null || busy || detailPane !== null) && menuRef.current?.contains(event.target)) return;
     if (event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-dsh-toast]') !== null) return;
     const inside = rootRef.current?.contains(event.relatedTarget) === true || menuRef.current?.contains(event.relatedTarget) === true;
     if (!event.relatedTarget || !inside) close();
   };
-  return { reload, close, show, enableAcpAgent, chooseModel, chooseEffort, chooseOption, onRootBlur };
+  return { reload, close, closeAfterSelection, show, chooseModel, chooseModelWithEffort, retrySelection, chooseOption, onRootBlur };
 }
 
-function deriveReasoningState({ state, currentChoice, preview, t }) {
+function deriveReasoningState({ state, currentChoice, t }) {
   const reasoning = currentChoice?.model?.reasoning;
   const effectiveEffort = reasoning === undefined ? undefined : state?.current?.reasoningEffort ?? reasoning.defaultEffort;
   const effortLabel = resolveEffortLabel(reasoning, effectiveEffort, t);
-  const previewReasoning = preview.previewModel?.reasoning;
-  const previewEffort = preview.previewIsCurrent ? effectiveEffort : previewReasoning?.defaultEffort;
-  return { reasoning, effortLabel, previewReasoning, previewEffort };
+  return { reasoning, effortLabel };
 }
 
 function findCurrentChoice(state, allChoices) {
@@ -442,7 +435,7 @@ function buildToastElement({ toast, failedAction, setFailedAction, setToast, act
     const f = failedAction;
     setFailedAction(null);
     setToast(null);
-    void actions.chooseModel(f.selection, f.category);
+    actions.retrySelection(f?.selection, f?.category);
   };
   return h(Toast, {
     key: toast.seq,
@@ -466,7 +459,7 @@ function buildToastElement({ toast, failedAction, setFailedAction, setToast, act
  * Shadows `conversation.input.model` at priority -10.
  */
 export function AgentModelSelect(props) {
-  const { locked, available, directory, load, select, rpc, openAgentSettings, t, sessionId, renderHostOptions } = props;
+  const { locked, available, directory, load, select, rpc, openAgentSettings, t, sessionId, renderHostOptions, renderHostPane } = props;
   const state = useSyncExternalStore((fn) => directory.subscribe(fn), () => directory.getSnapshot());
   const [open, setOpen] = useState(false);
   const { mounted, state: motionState } = usePresence(open);
@@ -475,8 +468,10 @@ export function AgentModelSelect(props) {
   const [query, setQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(null);
   const [selectionFocus, setSelectionFocus] = useState(false);
-  const [enablingAgentId, setEnablingAgentId] = useState(null);
   const lastActionRef = useRef('load');
+  const mountedRef = useRef(true);
+  const catalogSeqRef = useRef(0);
+  const prevSessionIdRef = useRef(sessionId);
   const [toast, setToast] = useState(null);
   const toastSeq = useRef(0);
   const [failedAction, setFailedAction] = useState(null);
@@ -490,15 +485,30 @@ export function AgentModelSelect(props) {
   const groupsRef = useRef(null);
   const itemRefs = useRef([]);
   const [menuPos, setMenuPos] = useState(null);
+  const [detailPane, setDetailPane] = useState(null);
   const id = useId();
   const loadRef = useRef(load);
   loadRef.current = load;
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const refreshAcpCatalog = useCallback(() => {
     if (typeof rpc !== 'function') return;
+    const seq = ++catalogSeqRef.current;
     rpc('catalog')
-      .then((res) => { if (Array.isArray(res?.agents)) setAcpCatalog(res.agents); })
-      .catch((error) => { console.warn('[dsh-acp/client/client.js] background operation failed', error); });
+      .then((res) => {
+        if (mountedRef.current && seq === catalogSeqRef.current && Array.isArray(res?.agents)) {
+          setAcpCatalog(res.agents);
+        }
+      })
+      .catch((error) => {
+        console.warn('[dsh-acp-agents] background operation failed', error);
+      });
   }, [rpc]);
 
   useEffect(() => {
@@ -530,30 +540,52 @@ export function AgentModelSelect(props) {
     [state, allChoices, filteredCategories, highlightedIndex, sessionId, optionState],
   );
 
-  const { reasoning, effortLabel, previewReasoning, previewEffort } = deriveReasoningState({
-    state, currentChoice, preview, t,
+  const { reasoning, effortLabel } = deriveReasoningState({
+    state, currentChoice, t,
   });
-  const effortChoices = useMemo(() => computeEffortChoices(previewReasoning, t), [previewReasoning, t]);
+
+  const pickerRefs = {
+    lastActionRef, mountedRef, toastSeq, rootRef, triggerRef, searchRef,
+    menuRef, groupsRef, itemRefs, prevSessionIdRef, loadRef,
+  };
+  const pickerSetters = {
+    setDetailPane, setOpen, setQuery, setHighlightedIndex, setSelectionFocus,
+    setActiveTab, setToast, setFailedAction, setOptionState, setSavingOption, setMenuPos,
+  };
 
   usePickerEffects({
-    available, open, mounted, directory, sessionId, previewCategory: preview.previewCategory,
-    previewModel: preview.previewModel, previewKey: preview.previewKey, editableOptionsCount: preview.editableOptions.length,
-    activeModelIndex: preview.activeModelIndex, effectiveActiveTab, query, rpc, loadRef, refreshAcpCatalog,
-    rootRef, menuRef, triggerRef, groupsRef, itemRefs, toastSeq, setToast, setOpen, setOptionState, setMenuPos,
+    refs: pickerRefs,
+    state: { open, mounted, preview, effectiveActiveTab, detailPane, query },
+    actions: pickerSetters,
+    host: { available, directory, sessionId, rpc, loadRef, refreshAcpCatalog },
   });
 
   if (!available) return null;
 
-  const busy = Boolean(locked || state?.pending) || enablingAgentId !== null;
+  const busy = Boolean(locked || state?.pending);
   const actions = createPickerActions({
-    state, busy, rpc, load, select, sessionId, savingOption, ...preview, previewEffort, currentProviderId, filterTabs,
-    lastActionRef, toastSeq, triggerRef, searchRef, rootRef, menuRef, setOpen, setQuery, setHighlightedIndex,
-    setSelectionFocus, setActiveTab, setAcpCatalog, setEnablingAgentId, setToast, setFailedAction, setOptionState,
-    setSavingOption, refreshAcpCatalog, t,
+    refs: pickerRefs,
+    state: {
+      directoryState: state,
+      busy,
+      savingOption,
+      preview,
+      currentProviderId,
+      filterTabs,
+      detailPane,
+    },
+    actions: pickerSetters,
+    host: { rpc, load, select, sessionId, refreshAcpCatalog, t },
   });
   const waiting = state?.current === null && state?.status === 'loading';
   const labels = buildTriggerLabels({ state, currentChoice, currentCategory, effortLabel, waiting, t });
   const pushToast = (text) => { setFailedAction(null); toastSeq.current += 1; setToast({ seq: toastSeq.current, text }); };
+  const exitDetail = () => {
+    setDetailPane(null);
+    const focusSearch = () => searchRef.current?.focus();
+    if (typeof queueMicrotask === 'function') queueMicrotask(focusSearch);
+    else setTimeout(focusSearch, 0);
+  };
 
   return h(
     'div',
@@ -564,7 +596,7 @@ export function AgentModelSelect(props) {
       onKeyDown: (event) => handlePickerKeyDown(event, {
         open, close: actions.close, busy, visibleModels: preview.visibleModels, activeModelIndex: preview.activeModelIndex,
         setHighlightedIndex, filterTabs, effectiveActiveTab, setActiveTab, chooseModel: actions.chooseModel,
-        searchEl: searchRef.current, menuEl: menuRef.current,
+        searchEl: searchRef.current, menuEl: menuRef.current, detailPane, exitDetail,
       }),
       onMouseDown: (event) => {
         if (event.target instanceof Element && event.target.closest('button') !== null) event.preventDefault();
@@ -578,11 +610,12 @@ export function AgentModelSelect(props) {
       ? createPortal(
           renderPickerPopoverMenu({
             menuRef, id, menuPos, state, busy, motionState, open, filterTabs, effectiveActiveTab, setActiveTab,
-            setHighlightedIndex, searchRef, query, setQuery, groupsRef, filteredCategories, allChoices, enablingAgentId,
-            itemRefs, locked, close: actions.close, triggerRef, renderHostOptions, effortChoices, previewEffort,
-            ...preview, enableAcpAgent: actions.enableAcpAgent, chooseModel: actions.chooseModel,
-            chooseEffort: actions.chooseEffort, chooseOption: actions.chooseOption, savingOption, t,
-            reportHostOptionFailure: pushToast,
+            setHighlightedIndex, searchRef, query, setQuery, groupsRef, filteredCategories, allChoices,
+            itemRefs, locked, close: actions.close, triggerRef, renderHostOptions, renderHostPane, detailPane,
+            setDetailPane, exitDetail, computeEffortChoices,
+            ...preview, chooseModel: actions.chooseModel, chooseModelWithEffort: actions.chooseModelWithEffort,
+            chooseOption: actions.chooseOption,
+            savingOption, t, reportHostOptionFailure: pushToast,
             onManageAgents: () => { actions.close(false); if (openAgentSettings?.() === false) pushToast(t('error.settingsNav')); },
           }),
           document.body,

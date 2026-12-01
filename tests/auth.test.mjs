@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AgentAuthManager } from '../lib/agent-auth.js';
-import { probeAcpAgent } from '../lib/acp-session.js';
+import { probeAcpAgent } from '../lib/acp-probe.js';
 import { initAgentRuntime, runtimeBundle, configureRuntimeHost } from '../lib/agent-runtime.js';
 
 const releaseRuntime = configureRuntimeHost({});
