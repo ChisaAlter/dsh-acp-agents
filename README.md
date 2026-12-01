@@ -2,9 +2,9 @@
 
 [简体中文](README.md) · [English](README.en.md)
 
-**把你常用的编程 Agent 接入 DeepSeek Harness 和鲸屿：既能直接聊天，也能作为子代理协作。**
+**把你常用的编程 Agent 接入 DeepSeek Harness 和 Wisle（鲸屿）：既能直接聊天，也能作为子代理协作。**
 
-支持 Claude Code、OpenAI Codex、Google Antigravity、Cognition Devin，以及其他兼容 [Agent Client Protocol（ACP）](https://agentclientprotocol.com/) 的服务。账号、模型和运行配置统一在 **设置 → Agent** 管理；会话底部使用 Agent 分栏选择器，集中切换 Agent、模型和推理等级。
+支持 Claude Code、OpenAI Codex、Google Antigravity、Cognition Devin，以及其他兼容 [Agent Client Protocol（ACP）](https://agentclientprotocol.com/) 的服务。账号、模型和运行配置统一在 **设置 → Agent** 管理；会话底部使用单栏 Agent 选择器，通过顶部横向标签页切换 Agent，在模型列表中搜索并一步选择模型及推理等级。
 
 [发布与下载](https://github.com/ChisaAlter/dsh-acp-agents/releases) · [问题反馈](https://github.com/ChisaAlter/dsh-acp-agents/issues) · [许可证](LICENSE)
 
@@ -16,33 +16,40 @@
 - **看清后台任务状态**：展示最近活动、正在运行的工具、等待回答或审批，以及真实的完成、失败和取消结果。
 - **分别管理多个账号**：同一种 Agent 可以创建多个实例，使用独立的账号目录、环境变量和模型配置。
 
-本仓库是独立的 Cordis 插件，包含 ACP 运行时；不包含鲸屿或 DeepSeek Harness 宿主。
+本仓库是独立的 Cordis 插件，包含 ACP 运行时；不包含 Wisle 或 DeepSeek Harness 宿主。
 
 ## 界面预览
 
-### 在同一处选择 Agent、模型与推理等级
+### 在单栏选择器中切换 Agent、模型与推理等级
 
-左侧切换 Agent，中间搜索与选择模型，右侧调整模型声明的推理选项，并保留宿主原生团队协作开关。窄窗口下自动改为上下排列。
+底部选择器采用单栏弹出布局：顶部横向 Agent 标签页用于在 **DSH 内置**（DeepSeek Harness）与各已启用外部 Agent 之间切换；下方集成模型搜索框与分组模型列表，悬停、激活或聚焦模型行时会显示行内推理等级胶囊，点击模型或推理胶囊即可一步完成选定。底部仅在当前高亮模型声明了可编辑的非权限 ACP 会话选项时显示条件化会话选项条（需在选中该模型并开始会话后修改），统一页脚保留“管理 Agent 与账号设置…”入口以及宿主原生控件，点击 **Agent Teams** 开关等选项可在面板内切换至内置详情页并支持返回。
 
-![鲸屿中的 Agent 分栏选择器：Agent 列表、模型搜索、推理选项与团队协作开关](docs/screenshots/agent-picker.png)
+![Wisle 中的 Agent 选择器（0.5.0 界面截图）：顶部横向 Agent 标签页、模型搜索、行内推理等级胶囊、底部会话选项条与团队协作开关](https://raw.githubusercontent.com/ChisaAlter/dsh-acp-agents/main/docs/screenshots/agent-picker.png)
 
 ### 关闭 Agent，账号仍保持登录
 
-在 **设置 → Agent** 管理多个实例及账号。下图中 QA Agent 的启用开关已关闭，账号仍显示“已登录”；刷新或重新开启不会触发退出登录。
+在 **设置 → Agent** 管理多个实例、账号与子代理委派权限。下图中 QA Agent 的启用开关已关闭，账号仍显示“已登录”，同时保留每个实例独立的 **允许作为子代理** 开关；刷新或重新开启不会触发退出登录。
 
-![Agent 与账号管理：QA Agent 已关闭，但列表和账号详情仍显示已登录](docs/screenshots/agent-account.png)
+![Agent 与账号管理（0.5.0 界面截图）：QA Agent 已关闭，但列表和账号详情仍显示已登录，并展示允许作为子代理开关](https://raw.githubusercontent.com/ChisaAlter/dsh-acp-agents/main/docs/screenshots/agent-account.png)
 
-截图来自 0.4.8 在鲸屿中的实际运行，使用合成测试 Agent；界面语言为简体中文。
+截图来自 0.5.0 在 Wisle 中的实际运行，使用合成测试 Agent；界面语言为简体中文。
 
-## 0.4.9 更新
+## 0.5.0 更新
 
-- 浏览另一个 Agent 或模型时，右栏同步预览它自己的推理等级和会话选项，不再混用当前 Agent 的参数。浏览不会切换会话；选中模型后可修改 Multitask 等选项。
-- 选中模型后菜单保持打开，可以直接继续设置推理强度，无需再次打开选择器。
-- 为强度标签和保存状态保留稳定宽度，列表导航只滚动模型列表，避免调整参数时底部控件和背景跟着移动。
+- **单栏行内选择器重构**：顶部横向 Agent 标签页按 **DSH 内置** 与各已启用外部 Agent 筛选模型；悬停、激活或聚焦模型行时显示行内推理等级胶囊，点击模型或胶囊即可一步提交并自动关闭菜单（切换失败时保留带重试按钮的提示；`Enter` / `Ctrl+1..9` 保留非默认推理等级）。
+- **条件化会话选项与内置详情页**：仅在当前高亮模型声明可编辑的非权限 ACP 会话选项时于底部显示选项条（需在选中该模型后修改）；页脚支持在面板内切换 **Agent Teams** 等宿主详情页并返回；稳定预留触发按钮与状态位宽度，改善窄窗口高度适配与列表内部滚动。
+- **安全与合规深度加固**：子代理委派改用按实例显式开启的 **允许作为子代理** 开关（默认关闭），模型发起的 `acp_delegate` 及向已结束子代理／队友追加轮次的 `send_message` 统一受主进程回环桌面确认门禁（fail-closed）约束；`runtime_mode=approval-required` 在任意宿主策略下强制人工确认；收紧 `cwd` 与 Antigravity 客户端文件边界，清洗终端子进程宿主密钥环境变量，补全本地 HTTP MCP 413 限流与回环 `Host` 校验。
+- **架构模块化、运行时清理与跨平台 CI**：将前端源码拆分为 `client-src/`，拆分运行时入口与后端模块并消除循环依赖；清理运行时内上游临时标识，引入 esbuild metafile 级 `THIRD_PARTY_NOTICES.md` 自动校验；修复 ACP v2 后台唤醒死锁、运行时热重配竞态及切换/重置/登出后的表单残留；新增 GitHub Actions（Ubuntu/Windows × Node 22/24）CI。
+
+### 0.4.9
+
+- 预览未选中 Agent／模型的独立推理等级与会话选项，不再混用当前 Agent 配置；选中模型后保持菜单打开以继续调整参数。
+- 为推理强度标签与加载指示位预留固定宽度，修复切换档位时底部控件横向跳动；模型导航只滚动列表区域。
+- 布尔参数改为标签与复选框同行；固定桌面弹窗高度并保留窄屏上下堆叠与内部滚动。
 
 ### 0.4.8
 
-- 恢复插件的 Agent 分栏选择器，保留模型搜索、键盘选择、动态会话选项及原生团队协作控件。
+- 恢复插件的 Agent 选择器，保留模型搜索、键盘选择、动态会话选项及原生团队协作控件。
 - 将 Agent 启用状态与账号认证状态分离；关闭 Agent 时仍读取已有认证标记，不为查询状态启动已关闭的 Agent。
 - 修复选模请求完成后误关闭已重新打开的菜单，并改善窄窗口布局。
 
@@ -56,7 +63,7 @@
 dsh plugin --profile web add "./dsh-acp-agents-<版本号>.tgz"
 ```
 
-将 `<版本号>` 换成下载文件的实际版本；`web` 应与使用的 profile 一致。鲸屿管理的 profile 请使用鲸屿随附的 CLI，并在更新前正常退出宿主，安装后重新启动。插件通过 GitHub 分发，不从 npm registry 安装。
+将 `<版本号>` 换成下载文件的实际版本；`web` 应与使用的 profile 一致。Wisle 管理的 profile 请使用 Wisle 随附的 CLI，并在更新前正常退出宿主，安装后重新启动。插件通过 GitHub 分发，不从 npm registry 安装。
 
 **需要当前源码版本时**，可以直接打包，无需先重建随仓库附带的运行时：
 
@@ -64,17 +71,17 @@ dsh plugin --profile web add "./dsh-acp-agents-<版本号>.tgz"
 git clone https://github.com/ChisaAlter/dsh-acp-agents.git
 cd dsh-acp-agents
 npm pack
-dsh plugin --profile web add ./dsh-acp-agents-0.4.9.tgz
+dsh plugin --profile web add ./dsh-acp-agents-0.5.0.tgz
 ```
 
-当前源码包版本为 **0.4.9**；发布页中的包以其对应标签为准。
+当前源码包版本为 **0.5.0**；发布页中的包以其对应标签为准。
 
 ### 2. 配置账号
 
 1. 打开 **设置 → Agent**，添加或选择一个实例。
 2. 完成登录，或填写该 Agent 需要的 API 凭据、命令和环境变量。
 3. 测试连接并同步模型，启用该实例。
-4. 回到会话，在分栏选择器中选择 Agent、模型和可用的推理强度。
+4. 回到会话，在底部单栏选择器中切换 Agent、选择模型和可用的推理等级。
 
 Agent 开关只控制是否参与模型选择和任务执行；关闭或重新启用不会退出账号，已登录状态在刷新和重启后仍保留。退出账号请使用 **退出登录**。
 
@@ -100,7 +107,7 @@ Claude Code、Codex 和 Antigravity 支持使用 ACP Registry 托管发行版；
 
 ### 发现并启动任务
 
-先调用 `acp_agents()`，取得实际的实例 ID 和模型 ID，再调用 `acp_delegate`。例如，发现实例 ID 为 `codex` 后：
+被委派的外部 Agent 实例需先在 **设置 → Agent** 中启用并开启 **允许作为子代理**（`allowAsSubagent`，默认关闭），才会出现在 `acp_agents()` 中并允许接收委派。先调用 `acp_agents()`，取得实际的实例 ID 和模型 ID，再调用 `acp_delegate`。例如，发现实例 ID 为 `codex` 后：
 
 ```json
 {
@@ -132,9 +139,10 @@ Claude Code、Codex 和 Antigravity 支持使用 ACP Registry 托管发行版；
 
 ### 可选参数
 
+- `cwd`：可选的绝对目标工作目录（从 `whale-girl` 会话委派时为**必填**，禁止隐式落入 `data/whale/`）。必须为已存在的普通目录，禁止符号链接/目录联接、Windows UNC/设备路径、`$DSH_HOME`（默认 `~/.dsh`）、`data/whale`、应用/系统配置与凭据目录（如 `%APPDATA%`、`%LOCALAPPDATA%`、`~/.config`、`~/.ssh`、`~/.aws` 等）、用户主目录及磁盘根目录。
 - `model`、`reasoning_effort`：使用发现结果中的实际 ID；省略模型时使用首个可见配置模型。
 - `options: [{ "id": "…", "value": "…" }]`：传入模型实际声明的非权限选项，值支持字符串或布尔值。
-- `isolation: "worktree"`：从已提交的 `HEAD` 创建独立工作树，放在 `.agent-worktrees/`，结果中返回保留路径。不会复制未提交改动，也不会移动或清理父工作区；该目录加入仓库的 `.git/info/exclude`。
+- `isolation: "worktree"`：从已提交的 `HEAD` 创建独立工作树，放在 `.agent-worktrees/`，结果中返回保留路径。不会复制未提交改动，也不会移动或清理父工作区；该目录加入仓库的 `.git/info/exclude`。若准备阶段失败，会自动清理刚创建的未运行孤儿工作树。
 - `interaction_mode: "plan"`：限制为只读调查和规划。
 - `runtime_mode`：`inherit`、`read-only` 或 `approval-required`，只能继承或收紧宿主权限。
 - `mode: "wait"`、`timeout_ms`：有界等待；默认异步返回，等待时默认 15000 ms，最大 20000 ms。
@@ -173,6 +181,8 @@ Team 开启时，`list_agents` 返回整队，根代理名为 `lead`，成员使
 
 只有宿主为 `danger-full-access` 且审批为 `never` 时，才启用 Agent 自身的免提示模式，例如 Antigravity `yolo`；`workspace-write` 下仍通过沙箱检查。认证、网络或模型错误应按原错误处理，不能靠降低权限要求重试。
 
+模型触发的外部委派（`acp_delegate`，以及向已结束的外部子代理追加新轮次执行的 `send_message`）默认经过主进程桌面确认门禁（通过回环地址 `DSH_DESKTOP_INSTALL_URL` 与进程内密钥 `DSH_DESKTOP_INSTALL_TOKEN` 验证）。通道未配置、不可达或用户拒绝时均按 fail-closed 拦截，不会绕过确认启动外部 Agent。
+
 ### 本地保存位置
 
 数据位于 `$DSH_HOME`，未设置时使用 `~/.dsh`：
@@ -183,6 +193,7 @@ Team 开启时，`list_agents` 返回整队，根代理名为 `lead`，成员使
 | `acp-agent-sessions.json` | 宿主会话与外部 ACP 会话的映射。 |
 | `acp-tasks.json` | 持久任务回执，包含提示词、输出和安全重试身份。 |
 | `acp-profiles/` | 默认账号目录；显式 `profileDir` 优先。 |
+| `acp-runtime/`（兼容旧版 `t3/`） | 托管下载的 Agent 运行时二进制（`tools/`）与认证状态缓存（`provider-status-cache/`）。 |
 | `acp-error.log` | 脱敏诊断日志，达到 1 MiB 后轮换至 `.1`。 |
 
 这些文件应与会话日志一样妥善保护。凭据保存在本地配置中，目录接口会遮蔽密钥形态的值，并在未修改时保留原值。支持 POSIX 权限的平台将文件限制为 `0600`、插件自有账号和缓存目录限制为 `0700`；用户指定的已有 `profileDir` 不改权限。Windows 访问控制由本机目录权限决定。
@@ -198,8 +209,8 @@ Team 开启时，`list_agents` 返回整队，根代理名为 `lead`，成员使
 ## 兼容性与运行要求
 
 - Node.js `^22.19.0 || >=24.0.0`。
-- DeepSeek Harness / 鲸屿宿主，提供 Cordis 4、LLM 适配器注册、连接和 Web 服务。
-- 子代理委派还需要宿主的 `subagents`、`tools` 与受管理本地子会话接口；缺少这些服务时，仍可使用会话 Agent 切换。
+- DeepSeek Harness / Wisle 宿主，提供 Cordis 4、LLM 适配器注册、连接和 Web 服务。
+- 子代理委派还需要宿主的 `subagents`、`tools`（含 `@deepseek-ai/dsh-tools`）、受管理本地子会话接口，以及主进程桌面确认通道（`DSH_DESKTOP_INSTALL_URL` + 进程内密钥 `DSH_DESKTOP_INSTALL_TOKEN`）；无桌面确认通道的纯 CLI/Web 宿主上 `acp_delegate` 会默认 fail-closed 拒绝，但单会话 Agent 切换不受影响。
 - Agent Teams 需要宿主挂载 Team 服务。Windows 终端登录需要宿主正确释放 ConPTY，单独安装插件不会更新宿主 PTY 模块。
 
 **标准 DSH 0.2.2-rc.2**：已验证原生设置入口和能力驱动的推理选项。带历史的模型切换需要配套的[服务端上下文归属修正](tools/host-compat/README.md)；插件包不会自动修改宿主模块。
@@ -210,6 +221,18 @@ Team 开启时，`list_agents` 返回整队，根代理名为 `lead`，成员使
 
 ## 开发与验证
 
+### 重建客户端界面
+
+前端模块化源码位于 `client-src/`，构建产物输出至 `client/client.js`（打包发布时仅包含编译后的 `client/client.js` 与运行时文件，不包含 `client-src/`、`tests/` 或上游构建源码）。修改前端源码后运行：
+
+```sh
+npm ci --prefix tools/runtime-build
+npm run build:client
+npm run check:client
+```
+
+`check:client` 会在内存中比对 `client-src/` 与 `client/client.js` 是否一致，不写入磁盘。
+
 ### 重建内置运行时
 
 只有修改运行时源码时才需要重建：
@@ -217,9 +240,10 @@ Team 开启时，`list_agents` 返回整队，根代理名为 `lead`，成员使
 ```sh
 npm ci --prefix tools/runtime-build
 npm run build:runtime
+npm run check:runtime
 ```
 
-运行时源快照和选定的上游覆盖记录在 `tools/runtime-build/upstream/SOURCE.json`；构建不依赖其他项目检出或 T3 Code 安装。插件负责账号管理、会话路由、宿主协作及界面，第三方改编代码隔离在运行时目录，来源与许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+`check:runtime` 会在内存中校验 `lib/vendor/agent-runtime.cjs`、`lib/vendor/mcp-bridge.cjs` 与 `tools/runtime-build/` 是否字节一致，并自动检查 `THIRD_PARTY_NOTICES.md` 是否完整涵盖全部静态打包的第三方依赖及其许可证。运行时源快照、cherry-pick 覆盖和本地补丁记录在 `tools/runtime-build/upstream/SOURCE.json`；构建不依赖其他项目检出或 T3 Code 安装。插件负责账号管理、会话路由、宿主协作及界面，第三方改编代码隔离在运行时目录，来源与许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ### 按改动范围验证
 

@@ -150,7 +150,7 @@ function handlePermissionProbe(id, sessionId, prompt) {
 }
 
 function handleSpecialPrompt(id, sessionId, prompt) {
-  if (prompt.startsWith('ASYNC_CHILD_WORK')) {
+  if (prompt.split('\n').some((line) => line.startsWith('ASYNC_CHILD_WORK'))) {
     setTimeout(() => {
       send({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'ASYNC_CHILD_RESULT' } } } });
       send({ id, result: { stopReason: 'end_turn' } });
@@ -160,7 +160,7 @@ function handleSpecialPrompt(id, sessionId, prompt) {
   if (prompt.includes('FAIL_MODEL_SELECTION')) return send({ id, error: { code: -32603, message: "Model 'default' is unavailable for this account. Select an available model." } }), true;
   if (prompt.includes('FAIL_OAUTH_TRANSPORT')) return send({ id, error: { code: -32603, message: 'Internal error', data: { details: 'OAuth refresh failed: ProxyError connecting to oauth2.googleapis.com/token' } } }), true;
   if (prompt.includes('WAIT_FOR_CANCEL')) { pending = { id, sessionId }; return true; }
-  if (prompt.startsWith('DELAYED_RESULT\n') || prompt === 'DELAYED_RESULT') {
+  if (prompt.split('\n').some((line) => line === 'DELAYED_RESULT')) {
     setTimeout(() => {
       send({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'DELAYED_RESULT_READY' } } } });
       send({ id, result: { stopReason: 'end_turn' } });
