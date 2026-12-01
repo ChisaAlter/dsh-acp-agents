@@ -10,7 +10,7 @@
     "@effect/platform-node": "4.0.5",
     "@effect/platform-node-shared": "4.0.5",
     "@noble/hashes": "1.8.0",
-    "effect": "4.0.5",
+    "effect": "4.0.7",
     "esbuild": "0.25.11",
     "yaml": "2.8.3",
     "yauzl": "3.4.0"
