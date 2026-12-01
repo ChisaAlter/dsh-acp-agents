@@ -7,7 +7,7 @@
     "check": "node build.mjs --check"
   },
   "dependencies": {
-    "@effect/platform-node": "4.0.5",
+    "@effect/platform-node": "4.0.7",
     "@effect/platform-node-shared": "4.0.5",
     "@noble/hashes": "1.8.0",
     "effect": "4.0.5",
