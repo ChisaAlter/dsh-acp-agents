@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { saveAgentPatch } from '../client-src/settings-actions.js';
 import { createAcpAgentsManager } from '../lib/index.js';
 import { AcpSessionConnection } from '../lib/acp-session.js';
-import { AcpTurnExecution } from '../lib/acp-turn.js';
+import { AcpTurnExecution, extractToolCallOutputText } from '../lib/acp-turn.js';
+import { settleAntigravityClientRead } from '../lib/acp-session-handlers.js';
 import { modelsFromConfigOptions } from '../lib/acp-config-options.js';
 import { probeAcpAgent } from '../lib/acp-probe.js';
 import { AgentAuthManager } from '../lib/agent-auth.js';
@@ -438,4 +439,94 @@ test('an explicit profile is authoritative over inherited or conflicting home va
     assert.equal(buildAgentRuntimeEnv({ baseAgentId: 'codex', profileDir: requested, env: { CODEX_HOME: 'conflicting' } }).CODEX_HOME, requested);
     assert.equal(buildAgentRuntimeEnv({ baseAgentId: 'claude-code', profileDir: requested }).CLAUDE_CONFIG_DIR, requested);
   } finally { if (inherited === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = inherited; fs.rmSync(root, { recursive: true }); }
+});
+
+test('extractToolCallOutputText surfaces MCP errors, structured failure messages, and command outputs', () => {
+  assert.equal(
+    extractToolCallOutputText({
+      data: { rawOutput: { content: [{ type: 'text', text: 'timeout_ms must be from 0 to 20000.' }], isError: true } },
+    }),
+    'timeout_ms must be from 0 to 20000.',
+  );
+  assert.equal(
+    extractToolCallOutputText({
+      data: { rawOutput: { structuredContent: { status: 'rejected', failure: { message: 'Permission settings rejected' } } } },
+    }),
+    'Permission settings rejected',
+  );
+  assert.equal(
+    extractToolCallOutputText({
+      data: { rawOutput: { combined_output: 'ok output', exit_code: 0 } },
+    }),
+    'ok output',
+  );
+  assert.equal(
+    extractToolCallOutputText({
+      data: { rawOutput: { stdout: 'out line', stderr: 'err line' } },
+    }),
+    'out line\nerr line',
+  );
+  assert.equal(
+    extractToolCallOutputText({
+      data: { item: { aggregatedOutput: 'normalized command output' } },
+    }),
+    'normalized command output',
+  );
+});
+
+test('Antigravity client_view_file settles on handleReadTextFile and resists later spurious timeout failure', () => {
+  const root = temp();
+  try {
+    const targetFile = path.join(root, 'AGENTS.md');
+    const conn = new AcpSessionConnection({
+      ctx: {},
+      agentConfig: { id: 'antigravity', name: 'Antigravity' },
+      cwd: root,
+    });
+    const turn = new AcpTurnExecution({ connection: conn, promptBlocks: [] });
+    conn.activeTurn = turn;
+
+    turn.handleEvent({
+      _tag: 'ToolCallUpdated',
+      toolCall: {
+        toolCallId: 'call_read_1',
+        kind: 'read',
+        title: `Read ${targetFile}`,
+        status: 'inProgress',
+        data: {
+          toolCallId: 'call_read_1',
+          kind: 'read',
+          rawInput: { absolute_path: targetFile },
+          locations: [{ path: targetFile }],
+        },
+      },
+    });
+    assert.equal(turn.toolCalls.get('call_read_1').status, 'in_progress');
+    assert.equal(turn.queue.items.length, 0);
+
+    assert.equal(settleAntigravityClientRead(conn, targetFile), true);
+    assert.equal(turn.toolCalls.get('call_read_1').status, 'completed');
+    assert.equal(turn.queue.items.length, 1);
+    assert.equal(turn.queue.items[0].type, 'tool-call');
+    assert.equal(turn.queue.items[0].entry.status, 'completed');
+
+    // A later command times out and Antigravity flushes all open tools as failed
+    turn.handleEvent({
+      _tag: 'ToolCallUpdated',
+      toolCall: {
+        toolCallId: 'call_read_1',
+        kind: 'read',
+        status: 'failed',
+        data: {
+          toolCallId: 'call_read_1',
+          rawOutput: 'Tool execution failed',
+        },
+      },
+    });
+    assert.equal(turn.toolCalls.get('call_read_1').status, 'completed');
+    assert.notEqual(turn.toolCalls.get('call_read_1').outputText, 'Tool execution failed');
+    assert.equal(turn.queue.items.length, 1);
+  } finally {
+    fs.rmSync(root, { recursive: true });
+  }
 });
